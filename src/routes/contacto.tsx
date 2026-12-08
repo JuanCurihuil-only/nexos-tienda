@@ -23,7 +23,7 @@ import {
 
 const TITLE = "Contacto y showroom en Córdoba | Nexos";
 const DESCRIPTION =
-  "Escribinos por WhatsApp al 351 764-4695 o coordiná una visita a nuestro showroom en Córdoba Capital. Envíos a todo el país.";
+  "Escribinos por WhatsApp al 354 362-5908 o coordiná una visita a nuestro showroom en Córdoba Capital. Envíos a todo el país.";
 
 export const Route = createFileRoute("/contacto")({
   head: () => ({

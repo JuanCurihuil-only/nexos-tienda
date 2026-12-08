@@ -4,8 +4,8 @@
 
 export const SITE_URL = "https://nexoscba.com";
 export const SITE_NAME = "Nexos";
-export const WHATSAPP_NUMBER = "5493517644695";
-export const WHATSAPP_DISPLAY = "351 764-4695";
+export const WHATSAPP_NUMBER = "5493543625908";
+export const WHATSAPP_DISPLAY = "354 362-5908";
 export const INSTAGRAM_URL = "https://instagram.com/nexoscba";
 export const TIKTOK_URL = "https://www.tiktok.com/@nexoscba";
 export const SOCIAL_LINKS = [

@@ -122,7 +122,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           logo: absoluteUrl("/favicon.png"),
           description:
             "Venta de herramientas a batería Total e Ingco y electrónica en Córdoba, Argentina.",
-          telephone: "+5493517644695",
+          telephone: "+5493543625908",
           address: {
             "@type": "PostalAddress",
             addressLocality: "Córdoba",
