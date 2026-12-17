@@ -357,6 +357,18 @@ export const adminSetTransferDiscount = createServerFn({ method: "POST" })
     return { percent };
   });
 
+export const adminSetShiptyEnabled = createServerFn({ method: "POST" })
+  .validator((d: unknown) => z.object({ enabled: z.boolean() }).parse(d))
+  .handler(async ({ data }) => {
+    const store = await guard();
+    const cat = await store.readCatalog();
+    await store.writeCatalog({
+      ...cat,
+      settings: { ...cat.settings, shiptyEnabled: data.enabled },
+    });
+    return { enabled: data.enabled };
+  });
+
 /* ----------------------------- Categorías --------------------------- */
 
 const categoryInput = z.object({

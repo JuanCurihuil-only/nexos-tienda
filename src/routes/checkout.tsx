@@ -49,6 +49,10 @@ function Checkout() {
   const quote = useServerFn(quoteShipping);
   const [method, setMethod] = useState<Method>("transferencia");
   const [entrega, setEntrega] = useState<"envio" | "retiro">("envio");
+  const [calle, setCalle] = useState("");
+  const [numero, setNumero] = useState("");
+  const [pisoDepto, setPisoDepto] = useState("");
+  const [ciudad, setCiudad] = useState("Córdoba");
   const [cp, setCp] = useState("");
   const [rates, setRates] = useState<ShippingChoice[]>([]);
   const [notices, setNotices] = useState<string[]>([]);
@@ -60,10 +64,22 @@ function Checkout() {
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
 
-  function requestQuote(postal: string, pay: Method) {
+  function requestQuote(next: {
+    street?: string;
+    number?: string;
+    city?: string;
+    postal?: string;
+    floor?: string;
+    pay?: Method;
+  }) {
     window.clearTimeout(quoteTimer.current);
-    const digits = postal.replace(/\D/g, "");
-    if (digits.length !== 4) {
+    const street = (next.street ?? calle).trim();
+    const number = (next.number ?? numero).trim();
+    const city = (next.city ?? ciudad).trim() || "Córdoba";
+    const floor = (next.floor ?? pisoDepto).trim();
+    const digits = (next.postal ?? cp).replace(/\D/g, "");
+    const pay = next.pay ?? method;
+    if (!street || !number || digits.length !== 4) {
       quoteSeq.current += 1;
       setRates([]);
       setNotices([]);
@@ -71,13 +87,19 @@ function Checkout() {
       setQuoting(false);
       return;
     }
+    setRateId(null);
+    setRates([]);
     setQuoting(true);
     quoteTimer.current = window.setTimeout(() => {
       const seq = ++quoteSeq.current;
       void quote({
         data: {
           method: pay,
+          street,
+          number,
+          city,
           postalCode: digits,
+          ...(floor ? { floorApartment: floor } : {}),
           items: items.map((i) => ({
             slug: i.product.slug,
             ...(i.variant ? { variantId: i.variant.id } : {}),
@@ -135,8 +157,12 @@ function Checkout() {
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
-    if (entrega === "envio" && !rateId) {
-      setError(quoting ? "Esperá la cotización del envío." : "Elegí un envío para ese código postal.");
+    if (entrega === "envio" && (quoting || !rateId)) {
+      setError(
+        quoting
+          ? "Esperá la cotización del envío."
+          : "Completá la dirección en Córdoba Capital y elegí el envío.",
+      );
       return;
     }
     const f = new FormData(e.currentTarget);
@@ -161,7 +187,9 @@ function Checkout() {
             telefono: get("telefono") ?? "",
             dni: get("dni"),
             entrega,
-            direccion: get("direccion"),
+            calle: get("calle"),
+            numero: get("numero"),
+            pisoDepto: get("pisoDepto"),
             ciudad: get("ciudad"),
             provincia: get("provincia"),
             cp: entrega === "envio" ? cp : get("cp"),
@@ -230,7 +258,7 @@ function Checkout() {
                     checked={method === m.id}
                     onChange={() => {
                       setMethod(m.id);
-                      if (entrega === "envio") requestQuote(cp, m.id);
+                      if (entrega === "envio") requestQuote({ pay: m.id });
                     }}
                     className="mt-1 h-5 w-5 accent-[var(--primary)]"
                   />
@@ -304,7 +332,7 @@ function Checkout() {
                   {
                     id: "envio",
                     title: "Envío a domicilio",
-                    text: "Lo cotizamos con tu código postal.",
+                    text: "Solo Córdoba Capital, con Shipty.",
                   },
                   {
                     id: "retiro",
@@ -324,7 +352,17 @@ function Checkout() {
                     name="entrega"
                     value={o.id}
                     checked={entrega === o.id}
-                    onChange={() => setEntrega(o.id)}
+                    onChange={() => {
+                      setEntrega(o.id);
+                      if (o.id === "envio") requestQuote({});
+                      else {
+                        quoteSeq.current += 1;
+                        setRates([]);
+                        setNotices([]);
+                        setRateId(null);
+                        setQuoting(false);
+                      }
+                    }}
                     className="mt-1 h-5 w-5 accent-[var(--primary)]"
                   />
                   <span>
@@ -337,23 +375,67 @@ function Checkout() {
 
             {entrega === "envio" && (
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <p className="sm:col-span-2 text-sm text-muted-foreground">
+                  Por ahora el envío a domicilio es solo dentro de Córdoba Capital.
+                </p>
                 <div className="sm:col-span-2">
-                  <Field id="direccion" label="Calle, número, piso y depto.">
+                  <Field id="calle" label="Calle">
                     <input
-                      id="direccion"
-                      name="direccion"
+                      id="calle"
+                      name="calle"
                       required
-                      autoComplete="street-address"
+                      autoComplete="address-line1"
+                      value={calle}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setCalle(value);
+                        requestQuote({ street: value });
+                      }}
                       className={input}
                     />
                   </Field>
                 </div>
+                <Field id="numero" label="Número">
+                  <input
+                    id="numero"
+                    name="numero"
+                    required
+                    autoComplete="address-line2"
+                    value={numero}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setNumero(value);
+                      requestQuote({ number: value });
+                    }}
+                    className={input}
+                  />
+                </Field>
+                <Field id="pisoDepto" label="Piso / depto. (opcional)">
+                  <input
+                    id="pisoDepto"
+                    name="pisoDepto"
+                    value={pisoDepto}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setPisoDepto(value);
+                      requestQuote({ floor: value });
+                    }}
+                    className={input}
+                  />
+                </Field>
                 <Field id="ciudad" label="Localidad">
                   <input
                     id="ciudad"
                     name="ciudad"
                     required
                     autoComplete="address-level2"
+                    placeholder="Córdoba"
+                    value={ciudad}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setCiudad(value);
+                      requestQuote({ city: value });
+                    }}
                     className={input}
                   />
                 </Field>
@@ -363,10 +445,15 @@ function Checkout() {
                     name="provincia"
                     required
                     autoComplete="address-level1"
+                    defaultValue="Córdoba"
                     className={input}
                   />
                 </Field>
-                <Field id="cp" label="Código postal" hint="4 números. Con eso calculamos el envío.">
+                <Field
+                  id="cp"
+                  label="Código postal"
+                  hint="4 números. Cotizamos cuando completás calle, número y CP."
+                >
                   <input
                     id="cp"
                     name="cp"
@@ -377,7 +464,7 @@ function Checkout() {
                     value={cp}
                     onChange={(event) => {
                       setCp(event.target.value);
-                      requestQuote(event.target.value, method);
+                      requestQuote({ postal: event.target.value });
                     }}
                     className={input}
                   />

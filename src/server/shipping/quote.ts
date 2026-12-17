@@ -1,10 +1,25 @@
+import { settings } from "@/lib/products";
 import { env } from "../env";
-import { andreani } from "./andreani";
-import { correoArgentino } from "./correo-argentino";
 import { buildShipment, normalizePostalCode, type QuoteLine } from "./parcels";
-import type { ShippingProvider, ShippingRate } from "./types";
+import { shipty } from "./shipty";
+import type { ShippingDestination, ShippingProvider, ShippingRate } from "./types";
 
-const providers: ShippingProvider[] = [correoArgentino, andreani];
+/** Solo Shipty por ahora (Córdoba Capital). Correo/Andreani quedan en el repo pero inactivos. */
+const providers: ShippingProvider[] = [shipty];
+
+const COVERAGE_HINT =
+  "Por ahora solo enviamos dentro de Córdoba Capital con Shipty. Si tu dirección está fuera de cobertura, escribinos por WhatsApp.";
+
+const DISABLED_HINT =
+  "El envío a domicilio está desactivado por el momento. Podés retirar en showroom o escribinos por WhatsApp.";
+
+export type QuoteDestinationInput = {
+  street: string;
+  number: string;
+  city: string;
+  postalCode: string;
+  floorApartment?: string;
+};
 
 function publicError(provider: ShippingProvider, error: unknown) {
   const detail = error instanceof Error ? error.message : "";
@@ -16,16 +31,35 @@ function publicError(provider: ShippingProvider, error: unknown) {
   return `${provider.label} no pudo cotizar este envío.`;
 }
 
+function normalizeDestination(input: QuoteDestinationInput): ShippingDestination {
+  const street = input.street.trim();
+  const number = input.number.trim();
+  const city = input.city.trim() || "Córdoba";
+  const postalCode = normalizePostalCode(input.postalCode);
+  const floorApartment = input.floorApartment?.trim();
+  if (!street) throw new Error("Completá la calle.");
+  if (!number) throw new Error("Completá el número.");
+  if (!postalCode) throw new Error("El código postal tiene que tener 4 números.");
+  return {
+    street,
+    number,
+    city,
+    postalCode,
+    ...(floorApartment ? { floorApartment } : {}),
+  };
+}
+
 export async function quoteShipment(input: {
   items: QuoteLine[];
   method: "transferencia" | "mercadopago";
-  postalCode: string;
+  destination: QuoteDestinationInput;
 }): Promise<{ rates: ShippingRate[]; notices: string[] }> {
-  const destination = normalizePostalCode(input.postalCode);
-  if (!destination) throw new Error("El código postal tiene que tener 4 números.");
+  const destination = normalizeDestination(input.destination);
+  const origin = normalizePostalCode(env("SHIPPING_ORIGIN_POSTAL_CODE") ?? "") ?? undefined;
 
-  const origin = normalizePostalCode(env("SHIPPING_ORIGIN_POSTAL_CODE") ?? "");
-  if (!origin) throw new Error("Falta el código postal de origen del envío.");
+  if (settings.shiptyEnabled === false) {
+    throw new Error(DISABLED_HINT);
+  }
 
   const { parcels } = buildShipment(input.items, input.method);
   const active = providers.filter((provider) => provider.isConfigured());
@@ -37,8 +71,8 @@ export async function quoteShipment(input: {
     active.map(async (provider) => {
       try {
         const rates = await provider.quote({
-          originPostalCode: origin,
-          destinationPostalCode: destination,
+          ...(origin ? { originPostalCode: origin } : {}),
+          destination,
           parcels,
         });
         return { rates, notice: undefined as string | undefined };
@@ -53,7 +87,7 @@ export async function quoteShipment(input: {
     .sort((a, b) => a.price - b.price || a.label.localeCompare(b.label, "es"));
   const notices = settled.flatMap((result) => (result.notice ? [result.notice] : []));
   if (rates.length === 0) {
-    throw new Error(notices[0] ?? "No hay una tarifa de envío para ese código postal.");
+    throw new Error(notices[0] ?? COVERAGE_HINT);
   }
   return { rates, notices };
 }
@@ -62,7 +96,7 @@ export async function pricedRate(
   input: {
     items: QuoteLine[];
     method: "transferencia" | "mercadopago";
-    postalCode: string;
+    destination: QuoteDestinationInput;
   },
   rateId: string,
 ) {

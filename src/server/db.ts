@@ -18,7 +18,7 @@ import { env } from "./env";
 type Sql = NeonQueryFunction<false, false>;
 
 /** Bump when CREATE/ALTER tables change — skips heavy DDL on warm deploys. */
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 
 let client: Sql | null = null;
 let schemaReady: Promise<void> | null = null;
@@ -179,6 +179,10 @@ async function createTables() {
   await query`ALTER TABLE products ADD COLUMN IF NOT EXISTS width_cm numeric(8, 2)`;
   await query`ALTER TABLE products ADD COLUMN IF NOT EXISTS length_cm numeric(8, 2)`;
   await query`
+    ALTER TABLE store_settings
+    ADD COLUMN IF NOT EXISTS shipty_enabled boolean NOT NULL DEFAULT true
+  `;
+  await query`
     CREATE TABLE IF NOT EXISTS app_meta (
       key text PRIMARY KEY,
       value jsonb NOT NULL
@@ -297,17 +301,19 @@ export async function saveCatalog(data: CatalogData) {
   }));
   const hero = JSON.stringify(data.settings.hero ?? {});
   const transferDiscount = data.settings.transferDiscount ?? null;
+  const shiptyEnabled = data.settings.shiptyEnabled !== false;
 
   await query.transaction((txn) => {
     const statements = [
       txn`DELETE FROM products`,
       txn`DELETE FROM categories`,
       txn`
-        INSERT INTO store_settings (id, hero, transfer_discount)
-        VALUES ('store', ${hero}::jsonb, ${transferDiscount})
+        INSERT INTO store_settings (id, hero, transfer_discount, shipty_enabled)
+        VALUES ('store', ${hero}::jsonb, ${transferDiscount}, ${shiptyEnabled})
         ON CONFLICT (id) DO UPDATE SET
           hero = EXCLUDED.hero,
-          transfer_discount = EXCLUDED.transfer_discount
+          transfer_discount = EXCLUDED.transfer_discount,
+          shipty_enabled = EXCLUDED.shipty_enabled
       `,
     ];
     if (categoryRows.length > 0) {
@@ -399,13 +405,14 @@ export async function fetchCatalog(): Promise<CatalogData> {
       FROM categories
       ORDER BY position
     `,
-    query`SELECT hero, transfer_discount FROM store_settings WHERE id = 'store'`,
+    query`SELECT hero, transfer_discount, shipty_enabled FROM store_settings WHERE id = 'store'`,
   ]);
   const products = productRows as unknown as ProductRow[];
   const categories = categoryRows as unknown as CategoryRow[];
   const storedSettings = settingsRows as unknown as {
     hero: StoreSettings["hero"];
     transfer_discount: number | string | null;
+    shipty_enabled: boolean | null;
   }[];
 
   const stored = storedSettings[0];
@@ -418,6 +425,7 @@ export async function fetchCatalog(): Promise<CatalogData> {
     ...(Number.isFinite(storedDiscount)
       ? { transferDiscount: normalizeDiscountPercent(storedDiscount) }
       : {}),
+    shiptyEnabled: stored?.shipty_enabled !== false,
   };
 
   return {

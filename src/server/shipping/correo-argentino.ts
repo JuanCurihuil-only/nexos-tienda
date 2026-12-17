@@ -62,8 +62,8 @@ export const correoArgentino: ShippingProvider = {
       },
       body: JSON.stringify({
         customerId: creds.customerId,
-        postalCodeOrigin: request.originPostalCode,
-        postalCodeDestination: request.destinationPostalCode,
+        postalCodeOrigin: request.originPostalCode ?? "",
+        postalCodeDestination: request.destination.postalCode,
         deliveredType: "D",
         dimensions: request.parcels.map((parcel) => ({
           weight: grams(parcel.weightKg),

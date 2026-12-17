@@ -17,6 +17,7 @@ import {
   Package,
   Percent,
   Tags,
+  Truck,
 } from "lucide-react";
 import logo from "@/assets/logo-nexos.png";
 import { adminLogout, adminSession } from "@/lib/admin";
@@ -41,6 +42,7 @@ const NAV = [
   { to: "/admin/precios", label: "Precios", icon: Percent },
   { to: "/admin/categorias", label: "Categorías", icon: Tags },
   { to: "/admin/banner", label: "Banner", icon: Image },
+  { to: "/admin/envios", label: "Envíos", icon: Truck },
   { to: "/admin/pedidos", label: "Pedidos", icon: ClipboardList },
 ] as const;
 

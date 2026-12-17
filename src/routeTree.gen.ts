@@ -19,6 +19,7 @@ import { Route as PoliticaDePrivacidadRouteImport } from './routes/politica-de-p
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminBannerRouteImport } from './routes/admin.banner'
 import { Route as AdminCategoriasRouteImport } from './routes/admin.categorias'
+import { Route as AdminEnviosRouteImport } from './routes/admin.envios'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminPreciosRouteImport } from './routes/admin.precios'
 import { Route as ApiProductosRouteImport } from './routes/api.productos'
@@ -88,6 +89,11 @@ const AdminBannerRoute = AdminBannerRouteImport.update({
 const AdminCategoriasRoute = AdminCategoriasRouteImport.update({
   id: '/categorias',
   path: '/categorias',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminEnviosRoute = AdminEnviosRouteImport.update({
+  id: '/envios',
+  path: '/envios',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
@@ -201,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/politica-de-privacidad': typeof PoliticaDePrivacidadRoute
   '/admin/banner': typeof AdminBannerRoute
   '/admin/categorias': typeof AdminCategoriasRoute
+  '/admin/envios': typeof AdminEnviosRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/precios': typeof AdminPreciosRoute
   '/api/productos': typeof ApiProductosRouteWithChildren
@@ -232,6 +239,7 @@ export interface FileRoutesByTo {
   '/politica-de-privacidad': typeof PoliticaDePrivacidadRoute
   '/admin/banner': typeof AdminBannerRoute
   '/admin/categorias': typeof AdminCategoriasRoute
+  '/admin/envios': typeof AdminEnviosRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/precios': typeof AdminPreciosRoute
   '/api/productos': typeof ApiProductosRouteWithChildren
@@ -265,6 +273,7 @@ export interface FileRoutesById {
   '/politica-de-privacidad': typeof PoliticaDePrivacidadRoute
   '/admin/banner': typeof AdminBannerRoute
   '/admin/categorias': typeof AdminCategoriasRoute
+  '/admin/envios': typeof AdminEnviosRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/precios': typeof AdminPreciosRoute
   '/api/productos': typeof ApiProductosRouteWithChildren
@@ -299,6 +308,7 @@ export interface FileRouteTypes {
     | '/politica-de-privacidad'
     | '/admin/banner'
     | '/admin/categorias'
+    | '/admin/envios'
     | '/admin/login'
     | '/admin/precios'
     | '/api/productos'
@@ -330,6 +340,7 @@ export interface FileRouteTypes {
     | '/politica-de-privacidad'
     | '/admin/banner'
     | '/admin/categorias'
+    | '/admin/envios'
     | '/admin/login'
     | '/admin/precios'
     | '/api/productos'
@@ -362,6 +373,7 @@ export interface FileRouteTypes {
     | '/politica-de-privacidad'
     | '/admin/banner'
     | '/admin/categorias'
+    | '/admin/envios'
     | '/admin/login'
     | '/admin/precios'
     | '/api/productos'
@@ -477,6 +489,13 @@ declare module '@tanstack/react-router' {
       path: '/categorias'
       fullPath: '/admin/categorias'
       preLoaderRoute: typeof AdminCategoriasRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/envios': {
+      id: '/admin/envios'
+      path: '/envios'
+      fullPath: '/admin/envios'
+      preLoaderRoute: typeof AdminEnviosRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/login': {
@@ -625,6 +644,7 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminBannerRoute: typeof AdminBannerRoute
   AdminCategoriasRoute: typeof AdminCategoriasRoute
+  AdminEnviosRoute: typeof AdminEnviosRoute
   AdminLoginRoute: typeof AdminLoginRoute
   AdminPreciosRoute: typeof AdminPreciosRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -637,6 +657,7 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminBannerRoute: AdminBannerRoute,
   AdminCategoriasRoute: AdminCategoriasRoute,
+  AdminEnviosRoute: AdminEnviosRoute,
   AdminLoginRoute: AdminLoginRoute,
   AdminPreciosRoute: AdminPreciosRoute,
   AdminIndexRoute: AdminIndexRoute,

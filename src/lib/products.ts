@@ -102,6 +102,8 @@ export type StoreSettings = {
   hero?: HeroSettings | undefined;
   /** Porcentaje de descuento en efectivo/transferencia para productos sin precio propio. */
   transferDiscount?: number | undefined;
+  /** Si es false, el checkout no cotiza ni ofrece envío Shipty. Default: true. */
+  shiptyEnabled?: boolean | undefined;
 };
 
 export type CatalogData = {

@@ -9,9 +9,18 @@ export type ShippingParcel = {
   quantity: number;
 };
 
+export type ShippingDestination = {
+  street: string;
+  number: string;
+  city: string;
+  postalCode: string;
+  floorApartment?: string;
+};
+
 export type ShippingQuoteRequest = {
-  originPostalCode: string;
-  destinationPostalCode: string;
+  /** Used by Correo/Andreani; Shipty ignores it (origin is in their panel). */
+  originPostalCode?: string;
+  destination: ShippingDestination;
   parcels: ShippingParcel[];
 };
 

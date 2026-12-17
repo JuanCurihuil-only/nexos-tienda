@@ -44,7 +44,7 @@ export const andreani: ShippingProvider = {
     if (!creds) return [];
 
     const params = new URLSearchParams({
-      cpDestino: request.destinationPostalCode,
+      cpDestino: request.destination.postalCode,
       cliente: creds.client,
       contrato: creds.contract,
     });

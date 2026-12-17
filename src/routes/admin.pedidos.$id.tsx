@@ -134,7 +134,16 @@ function Pedido() {
             </p>
             {c.entrega === "envio" && (
               <p>
-                {c.direccion}, {c.ciudad}, {c.provincia} ({c.cp})
+                {[
+                  c.calle && c.numero
+                    ? `${c.calle} ${c.numero}${c.pisoDepto ? `, ${c.pisoDepto}` : ""}`
+                    : c.direccion,
+                  c.ciudad,
+                  c.provincia,
+                  c.cp ? `(${c.cp})` : null,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
               </p>
             )}
             {c.notas && <p className="pt-2 text-sm text-muted-foreground">Notas: {c.notas}</p>}

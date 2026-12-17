@@ -25,7 +25,11 @@ export type Customer = {
   telefono: string;
   dni?: string | undefined;
   entrega: "envio" | "retiro";
+  /** @deprecated Pedidos viejos; preferí calle/numero. */
   direccion?: string | undefined;
+  calle?: string | undefined;
+  numero?: string | undefined;
+  pisoDepto?: string | undefined;
   ciudad?: string | undefined;
   provincia?: string | undefined;
   cp?: string | undefined;

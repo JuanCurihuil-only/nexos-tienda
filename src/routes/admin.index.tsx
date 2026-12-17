@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ClipboardList, Image, Package, Percent, Plus, Tags } from "lucide-react";
+import { ClipboardList, Image, Package, Percent, Plus, Tags, Truck } from "lucide-react";
 import { Card, PageTitle, StatusBadge, formatDate } from "@/components/admin/ui";
 import { adminDashboard } from "@/lib/admin";
 import { formatPrice } from "@/lib/products";
@@ -21,6 +21,7 @@ const TILES = [
   { to: "/admin/precios", label: "Cambiar precios", icon: Percent },
   { to: "/admin/categorias", label: "Categorías", icon: Tags },
   { to: "/admin/banner", label: "Banner", icon: Image },
+  { to: "/admin/envios", label: "Envíos", icon: Truck },
   { to: "/admin/pedidos", label: "Pedidos", icon: ClipboardList },
 ] as const;
 

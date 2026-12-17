@@ -25,7 +25,9 @@ const orderInput = z.object({
     telefono: z.string().trim().min(6).max(30),
     dni: z.string().trim().max(15).optional(),
     entrega: z.enum(["envio", "retiro"]),
-    direccion: z.string().trim().max(160).optional(),
+    calle: z.string().trim().max(120).optional(),
+    numero: z.string().trim().max(20).optional(),
+    pisoDepto: z.string().trim().max(40).optional(),
     ciudad: z.string().trim().max(80).optional(),
     provincia: z.string().trim().max(80).optional(),
     cp: z.string().trim().max(10).optional(),
@@ -38,7 +40,11 @@ export type OrderInput = z.infer<typeof orderInput>;
 
 const quoteInput = z.object({
   method: z.enum(["transferencia", "mercadopago"]),
+  street: z.string().trim().min(1).max(120),
+  number: z.string().trim().min(1).max(20),
+  city: z.string().trim().max(80).optional(),
   postalCode: z.string().trim().max(10),
+  floorApartment: z.string().trim().max(40).optional(),
   items: orderInput.shape.items,
 });
 
@@ -55,7 +61,17 @@ export const quoteShipping = createServerFn({ method: "POST" })
     const { loadCatalogIntoModule } = await import("@/server/store");
     await loadCatalogIntoModule();
     const { quoteShipment } = await import("@/server/shipping/quote");
-    const quoted = await quoteShipment(data);
+    const quoted = await quoteShipment({
+      items: data.items,
+      method: data.method,
+      destination: {
+        street: data.street,
+        number: data.number,
+        city: data.city?.trim() || "Córdoba",
+        postalCode: data.postalCode,
+        ...(data.floorApartment ? { floorApartment: data.floorApartment } : {}),
+      },
+    });
     return {
       rates: quoted.rates.map((rate) => ({
         id: rate.id,
@@ -77,7 +93,7 @@ export const createOrder = createServerFn({ method: "POST" })
 
     if (data.customer.entrega === "envio") {
       const c = data.customer;
-      if (!c.direccion || !c.ciudad || !c.provincia || !c.cp) {
+      if (!c.calle || !c.numero || !c.ciudad || !c.provincia || !c.cp) {
         throw new Error("Completá la dirección de envío.");
       }
     }
@@ -107,7 +123,13 @@ export const createOrder = createServerFn({ method: "POST" })
         {
           items: data.items,
           method: data.method,
-          postalCode,
+          destination: {
+            street: data.customer.calle!,
+            number: data.customer.numero!,
+            city: data.customer.ciudad ?? "Córdoba",
+            postalCode,
+            ...(data.customer.pisoDepto ? { floorApartment: data.customer.pisoDepto } : {}),
+          },
         },
         data.shippingRateId,
       );
